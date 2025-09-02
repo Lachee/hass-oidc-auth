@@ -26,6 +26,7 @@ from .config import (
     FEATURES_INCLUDE_GROUPS_SCOPE,
     FEATURES_DISABLE_FRONTEND_INJECTION,
     FEATURES_FORCE_HTTPS,
+    FEATURES_SKIP_FINISH,
 )
 
 # pylint: enable=useless-import-alias
@@ -101,6 +102,7 @@ async def async_setup(hass: HomeAssistant, config):
     name = re.sub(r"[^A-Za-z0-9 _\-\(\)]", "", name)
 
     force_https = features_config.get(FEATURES_FORCE_HTTPS, False)
+    skip_finish = features_config.get(FEATURES_SKIP_FINISH, False)
 
     hass.http.register_view(
         OIDCWelcomeView(
@@ -111,7 +113,7 @@ async def async_setup(hass: HomeAssistant, config):
         )
     )
     hass.http.register_view(OIDCRedirectView(oidc_client, force_https))
-    hass.http.register_view(OIDCCallbackView(oidc_client, provider, force_https))
+    hass.http.register_view(OIDCCallbackView(oidc_client, provider, force_https, skip_finish))
     hass.http.register_view(OIDCFinishView())
 
     _LOGGER.info("Registered OIDC views")

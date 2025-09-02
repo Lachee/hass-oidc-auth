@@ -21,10 +21,12 @@ class OIDCCallbackView(HomeAssistantView):
         oidc_client: OIDCClient,
         oidc_provider: OpenIDAuthProvider,
         force_https: bool,
+        skip_finish: bool,
     ) -> None:
         self.oidc_client = oidc_client
         self.oidc_provider = oidc_provider
         self.force_https = force_https
+        self.skip_finish = skip_finish
 
     async def get(self, request: web.Request) -> web.Response:
         """Receive response."""
@@ -67,6 +69,15 @@ class OIDCCallbackView(HomeAssistantView):
             return web.Response(text=view_html, content_type="text/html")
 
         code = await self.oidc_provider.async_save_user_info(user_details)
+
+        if (self.skip_finish):
+            return web.HTTPFound(
+                location="/?storeToken=true",
+                headers={
+                    "set-cookie": f"auth_oidc_code={code}; Path=/auth/login_flow; SameSite=Strict; HttpOnly; Max-Age=5",
+                },
+            )
+
         return web.HTTPFound(
             get_url("/auth/oidc/finish?code=" + code, self.force_https)
         )
